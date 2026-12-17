@@ -49,7 +49,7 @@ class SafTree(
     fun clearCache() = childCache.clear()
 
     /**
-     * Resolve um caminho relativo à raiz ("data/ikemen1/select.def"), case-insensitive.
+     * Resolves a path relative to the root ("data/select.def"), case-insensitive.
      * Com [cached] = true as listagens de pasta são reaproveitadas (bem mais rápido ao abrir muitos personagens).
      */
     fun resolveNode(path: String, cached: Boolean = false): Node? {

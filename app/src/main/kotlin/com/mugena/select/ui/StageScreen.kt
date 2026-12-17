@@ -107,7 +107,7 @@ fun StageScreen(
             title = { Text("Remove stage?") },
             text = {
                 Text(
-                    "$target will be removed from select.def. Characters that use it as their stage will go back to no stage.",
+                    "$target will be removed from [ExtraStages] in select.def.",
                 )
             },
             confirmButton = { TextButton(onClick = { confirm = false; onRemove(target) }) { Text("Remove") } },

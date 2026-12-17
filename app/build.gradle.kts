@@ -20,8 +20,7 @@ android {
     }
 
     defaultConfig {
-        // Kept on purpose: a different id would install as a second app instead of updating the old one.
-        applicationId = "com.ikemenselect"
+        applicationId = "com.mugena.select"
         minSdk = 26
         targetSdk = 34
         // No GitHub o número da execução sempre cresce, então cada build novo vale como atualização.

@@ -34,7 +34,8 @@ class CharLine(
     fun render(): String {
         val parts = ArrayList<String>()
         parts.add(name)
-        if (stage != null) parts.add(stage)
+        // MugenA always reads the 2nd field as the stage, so a line with parameters needs one.
+        if (stage != null) parts.add(stage) else if (params.isNotEmpty()) parts.add("random")
         for ((k, v) in params) parts.add(if (k.isEmpty()) v else "$k=$v")
         val body = parts.joinToString(", ")
         return indent + body + (if (comment.isNotEmpty()) " $comment" else "")

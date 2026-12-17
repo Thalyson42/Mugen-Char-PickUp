@@ -36,7 +36,7 @@ To publish a *Release*, create a tag such as `v0.3.0` (`git tag v0.3.0 && git pu
 
 ## Updating over an older version
 
-Just install the new APK. Every APK of the project uses the same signature (`app/pickup.keystore`), the same `applicationId` (`com.ikemenselect`, kept on purpose so this installs as an update and not as a second app) and an ever-growing `versionCode`.
+Just install the new APK. Every APK of the project uses the same signature (`app/pickup.keystore`), the same `applicationId` (`com.mugena.select`; note that it installs as a new app next to any older build that used another id) and an ever-growing `versionCode`.
 
 The key is in the repository on purpose so anyone can build an APK that updates the app. The consequence is that it does **not** protect against a fake APK with the same signature. For personal use that is fine; if you ever publish the app to other people, generate a private key and keep it in the GitHub *Secrets*.
 
@@ -49,7 +49,7 @@ The key is in the repository on purpose so anyone can build an APK that updates 
 
 ### Which `select.def` is edited?
 
-On Android the copy inside the motif folder (for example `data/ikemen1/select.def`) is the one that counts, so the app follows it: it finds the motif's `system.def` (from `save/config.json` or `save/config.ini`; otherwise it tries `data/ikemen1/system.def`, `data/system.def` and any `data/<folder>/system.def`), uses the `select` set in `[Files]` and looks in the motif folder first and then in `data/`. The path in use is shown at the top of the screen.
+The app follows MugenA's classic layout: it reads the motif from `motif =` in `data/mugen.cfg` (default `data/system.def`; any `data/<folder>/system.def` is tried as a fallback), uses the `select` set in `[Files]` of that system.def (usually `data/select.def`) and looks in the motif folder first and then in `data/`. The path in use is shown at the top of the screen.
 
 ## Known limitations
 

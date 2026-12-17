@@ -26,8 +26,14 @@ class MugenATests {
     ).joinToString("\n")
 
     @Test
+    fun paramsWithoutStageGetRandomStage() {
+        val l = CharLine.parse("kfm")!!.withParam("music", "a.mp3")
+        assertEquals("kfm, random, music=a.mp3", l.render())
+    }
+
+    @Test
     fun charLineRoundTripsUntouchedLines() {
-        for (l in listOf("kfm", "kfm, stages/kfm.def", "  ryu/ryu.def, random, music=sound/a.mp3, order=3 ; hi", "a, order=2")) {
+        for (l in listOf("kfm", "kfm, stages/kfm.def", "  ryu/ryu.def, random, music=sound/a.mp3, order=3 ; hi", "a, random, order=2")) {
             assertEquals(l, CharLine.parse(l)!!.render())
         }
     }
@@ -38,11 +44,11 @@ class MugenATests {
         assertEquals("stages/kfm.def", l.stage)
         assertEquals("kfm, random ; keep", l.withStage("random").render())
         assertEquals("kfm, stages/kfm.def, music=sound/a.mp3 ; keep", l.withParam("music", "sound/a.mp3").render())
-        assertEquals("kfm, music=sound/a.mp3, order=4", CharLine.parse("kfm")!!.withParam("music", "sound/a.mp3").withParam("order", "4").render())
+        assertEquals("kfm, random, music=sound/a.mp3, order=4", CharLine.parse("kfm")!!.withParam("music", "sound/a.mp3").withParam("order", "4").render())
         val full = CharLine.parse("kfm, stages/x.def, music=a.mp3, order=3")!!
         assertEquals(3, full.order)
         assertEquals("kfm, stages/x.def, order=3", full.withParam("music", null).render())
-        assertEquals("kfm, music=a.mp3, order=3", full.withStage(null).render())
+        assertEquals("kfm, random, music=a.mp3, order=3", full.withStage(null).render())
         assertEquals("kfm, stages/x.def, music=a.mp3, order=9", full.withParam("ORDER", "9").render())
     }
 
@@ -68,6 +74,8 @@ class MugenATests {
         val def = SelectDef.parse(file)
         assertEquals(listOf("stages/stage0-720.def"), SelectSections.extraStages(def))
         assertEquals(listOf("stages/stage0-720.def", "stages/kfm.def"), SelectSections.allStages(def))
+        // a stage used only by a character is not part of [ExtraStages]
+        assertEquals(listOf("stages/stage0-720.def"), SelectSections.extraStages(def))
         val added = SelectSections.withExtraStages(def, listOf("stages/stage0-720.def", "stages/new.def"))
         assertEquals(file.replace("stages/stage0-720.def\n", "stages/stage0-720.def\nstages/new.def\n"), added.write())
         val removed = SelectSections.withExtraStages(added, listOf("STAGES/new.def"))

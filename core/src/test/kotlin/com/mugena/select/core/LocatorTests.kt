@@ -20,28 +20,28 @@ class LocatorTests {
     private val sys = "[Files]\nselect = select.def\n[Select Info]\nrows = 6\ncolumns = 9\n"
 
     @Test
-    fun findsIkemen1SystemDefWithoutAnyConfig() {
-        val loc = Locator.locate(Fs(mapOf("data/ikemen1/system.def" to sys, "data/ikemen1/select.def" to "[Characters]")))!!
-        assertEquals("data/ikemen1/system.def", loc.systemDefPath)
-        assertEquals("data/ikemen1/select.def", loc.selectPath)
+    fun findsSystemDefInMotifFolderWithoutAnyConfig() {
+        val loc = Locator.locate(Fs(mapOf("data/screenpack/system.def" to sys, "data/screenpack/select.def" to "[Characters]")))!!
+        assertEquals("data/screenpack/system.def", loc.systemDefPath)
+        assertEquals("data/screenpack/select.def", loc.selectPath)
         assertEquals(6, loc.rows)
         assertEquals(9, loc.columns)
     }
 
     @Test
     fun keepsDataSelectDefWhenMotifFolderHasNone() {
-        val loc = Locator.locate(Fs(mapOf("data/ikemen1/system.def" to sys, "data/select.def" to "[Characters]")))!!
-        assertEquals("data/ikemen1/system.def", loc.systemDefPath)
+        val loc = Locator.locate(Fs(mapOf("data/screenpack/system.def" to sys, "data/select.def" to "[Characters]")))!!
+        assertEquals("data/screenpack/system.def", loc.systemDefPath)
         assertEquals("data/select.def", loc.selectPath)
     }
 
     @Test
-    fun configIniMotifWinsOverTheDefaults() {
+    fun mugenCfgMotifWinsOverTheDefaults() {
         val fs = Fs(
             mapOf(
-                "save/config.ini" to "[Config]\nMotif = data/mypack/system.def ; screenpack\n",
+                "data/mugen.cfg" to "[Config]\nMotif = data/mypack/system.def ; screenpack\n",
                 "data/mypack/system.def" to sys,
-                "data/ikemen1/system.def" to sys,
+                "data/system.def" to sys,
                 "data/mypack/select.def" to "[Characters]",
             ),
         )
@@ -71,8 +71,8 @@ class LocatorTests {
     fun manualSystemAndSelectOverridesWinOverDetection() {
         val fs = Fs(
             mapOf(
-                "data/ikemen1/system.def" to sys,
-                "data/ikemen1/select.def" to "[Characters]",
+                "data/screenpack/system.def" to sys,
+                "data/screenpack/select.def" to "[Characters]",
                 "data/outro/meu.def" to "[Files]\nselect = x.def\n[Select Info]\nrows = 3\ncolumns = 4\n",
                 "data/minha/lista.def" to "[Characters]",
             ),
@@ -89,26 +89,26 @@ class LocatorTests {
 
     @Test
     fun onlyTheSelectOverrideKeepsAutomaticSystemDef() {
-        val fs = Fs(mapOf("data/ikemen1/system.def" to sys, "data/ikemen1/select.def" to "[Characters]", "data/b.def" to "[Characters]"))
+        val fs = Fs(mapOf("data/screenpack/system.def" to sys, "data/screenpack/select.def" to "[Characters]", "data/b.def" to "[Characters]"))
         val loc = Locator.locate(fs, selectOverride = "data/b.def")!!
         assertEquals("data/b.def", loc.selectPath)
-        assertEquals("data/ikemen1/system.def", loc.systemDefPath)
+        assertEquals("data/screenpack/system.def", loc.systemDefPath)
         assertEquals(false, loc.systemManual)
     }
 
     @Test
     fun missingOverridesFallBackWithWarnings() {
-        val fs = Fs(mapOf("data/ikemen1/system.def" to sys, "data/ikemen1/select.def" to "[Characters]"))
+        val fs = Fs(mapOf("data/screenpack/system.def" to sys, "data/screenpack/select.def" to "[Characters]"))
         val loc = Locator.locate(fs, selectOverride = "data/sumiu.def", systemOverride = "data/sumiu2.def")!!
-        assertEquals("data/ikemen1/system.def", loc.systemDefPath)
-        assertEquals("data/ikemen1/select.def", loc.selectPath)
+        assertEquals("data/screenpack/system.def", loc.systemDefPath)
+        assertEquals("data/screenpack/select.def", loc.selectPath)
         assertEquals(false, loc.selectManual)
         assertEquals(2, loc.warnings.size)
     }
 
     @Test
     fun parsesMotifFromIni() {
-        assertEquals("data/ikemen1/system.def", motifFromIni("[Config]\nmotif=\"data/ikemen1/system.def\"\n"))
+        assertEquals("data/screenpack/system.def", motifFromIni("[Config]\nmotif=\"data/screenpack/system.def\"\n"))
         assertNull(motifFromIni("[Config]\n;Motif = x\n"))
     }
 }

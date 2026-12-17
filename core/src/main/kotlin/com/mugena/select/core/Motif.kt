@@ -49,11 +49,7 @@ fun parseSystemDef(text: String): MotifInfo {
     return MotifInfo(rows, cols, select)
 }
 
-/** Reads the motif path (e.g. "data/ikemen1/system.def") from save/config.json. */
-fun motifFromConfig(json: String): String? =
-    Regex("\"motif\"\\s*:\\s*\"([^\"]+)\"", RegexOption.IGNORE_CASE).find(json)?.groupValues?.get(1)
-
-/** Reads `Motif = data/ikemen1/system.def` from a config.ini or from data/mugen.cfg. */
+/** Reads `motif = data/system.def` from data/mugen.cfg (MugenA's configuration file). */
 fun motifFromIni(ini: String): String? =
     Regex("""^\s*motif\s*=\s*([^;\r\n]+)""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
         .find(ini)?.groupValues?.get(1)?.trim()?.trim('"')?.takeIf { it.isNotEmpty() }
@@ -62,18 +58,14 @@ object Locator {
     /** Places to look for the motif's system.def, most likely first. */
     fun systemDefCandidates(fs: ReadOnlyFs): List<String> {
         val out = ArrayList<String>()
-        fs.readText("save/config.json")?.let { motifFromConfig(it) }?.let { out += it }
-        fs.readText("save/config.ini")?.let { motifFromIni(it) }?.let { out += it }
         fs.readText("data/mugen.cfg")?.let { motifFromIni(it) }?.let { out += it }
-        out += "data/ikemen1/system.def" // default motif folder name of the engine
-        out += "data/system.def" // classic M.U.G.E.N layout
+        out += "data/system.def" // MugenA default motif
         for (dir in fs.listDirs("data").sortedBy { it.lowercase() }) out += "data/$dir/system.def" // other screenpacks
         return out.map { it.replace('\\', '/').trim().trimStart('/') }.filter { it.isNotEmpty() }.distinct()
     }
 
     /**
-     * Finds the select.def the game really uses. On Android the copy inside the motif folder
-     * (e.g. data/ikemen1/select.def) is the one that counts, so it has priority.
+     * Finds the select.def the game really uses. The copy next to the motif's system.def has priority.
      */
     fun locate(fs: ReadOnlyFs, selectOverride: String? = null, systemOverride: String? = null): Located? {
         val warnings = ArrayList<String>()

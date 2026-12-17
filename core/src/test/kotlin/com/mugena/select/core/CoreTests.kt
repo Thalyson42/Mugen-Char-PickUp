@@ -123,7 +123,6 @@ class CoreTests {
             columns = 8
         """.trimIndent()
         assertEquals(MotifInfo(10, 8, "select.def"), parseSystemDef(sys))
-        assertEquals("data/ikemen1/system.def", motifFromConfig("""{ "Motif": "data/ikemen1/system.def" }"""))
     }
 
     private class FakeFs(val files: Map<String, String>) : ReadOnlyFs {
@@ -135,14 +134,14 @@ class CoreTests {
     fun locatorPrefersMotifCopy() {
         val fs = FakeFs(
             mapOf(
-                "save/config.json" to """{"Motif":"data/ikemen1/system.def"}""",
-                "data/ikemen1/system.def" to "[Files]\nselect = select.def\n[Select Info]\nrows=3\ncolumns=7",
-                "data/ikemen1/select.def" to "[Characters]",
+                "data/mugen.cfg" to "motif = data/screenpack/system.def",
+                "data/screenpack/system.def" to "[Files]\nselect = select.def\n[Select Info]\nrows=3\ncolumns=7",
+                "data/screenpack/select.def" to "[Characters]",
                 "data/select.def" to "[Characters]",
             ),
         )
         val loc = Locator.locate(fs)!!
-        assertEquals("data/ikemen1/select.def", loc.selectPath)
+        assertEquals("data/screenpack/select.def", loc.selectPath)
         assertEquals(3, loc.rows)
         assertEquals(7, loc.columns)
     }

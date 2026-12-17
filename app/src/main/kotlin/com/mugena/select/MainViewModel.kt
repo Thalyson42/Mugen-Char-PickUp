@@ -242,7 +242,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         rows = l.rows, columns = l.columns,
                         cells = cells, selected = null, canUndo = false, error = null,
                         portraitEpoch = it.portraitEpoch + 1, stageEpoch = it.stageEpoch + 1,
-                        stages = SelectSections.allStages(def!!),
+                        stages = SelectSections.extraStages(def!!),
                         arcadeMatches = SelectSections.option(def!!, "arcade.maxmatches").orEmpty(),
                         teamMatches = SelectSections.option(def!!, "team.maxmatches").orEmpty(),
                     )
@@ -515,7 +515,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 l.tree.clearCache()
                 val found = withContext(Dispatchers.IO) { scanStages(l) }
                 val d = def ?: return@launch
-                val known = SelectSections.allStages(d).map { SelectSections.normStage(it) }.toSet()
+                val known = SelectSections.extraStages(d).map { SelectSections.normStage(it) }.toSet()
                 val fresh = found.filter { SelectSections.normStage(it) !in known }
                 _state.update { it.copy(loading = false) }
                 if (fresh.isEmpty()) {
@@ -561,7 +561,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             say("That file is not a stage .def.")
             return
         }
-        if (SelectSections.normStage(rel) in SelectSections.allStages(d).map { SelectSections.normStage(it) }) {
+        if (SelectSections.normStage(rel) in SelectSections.extraStages(d).map { SelectSections.normStage(it) }) {
             say("That stage is already in select.def.")
             return
         }
@@ -570,14 +570,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Removes the stage from [ExtraStages] and clears it from the characters that use it. */
     fun removeStage(entry: String) {
-        val d = def ?: return
         val n = SelectSections.normStage(entry)
-        val cells = _state.value.cells.map { c ->
-            val line = c?.charLine()
-            if (c != null && line != null && line.stage?.let { SelectSections.normStage(it) } == n) c.withCharLine(line.withStage(null)) else c
-        }
-        def = SelectSections.withExtraStages(d, SelectSections.extraStages(d).filter { SelectSections.normStage(it) != n })
-        apply(cells, "Stage removed: ${StageFiles.label(entry, null)}", _state.value.selected, save = true)
+        setExtraStages(
+            SelectSections.extraStages(def ?: return).filter { SelectSections.normStage(it) != n },
+            "Stage removed: ${StageFiles.label(entry, null)}",
+        )
     }
 
     private fun setExtraStages(list: List<String>, msg: String) {
@@ -658,7 +655,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         val norm = GridOps.normalize(cells, s.rows, s.columns)
         def = def?.withCells(norm)
-        val stages = def?.let { SelectSections.allStages(it) } ?: s.stages
+        val stages = def?.let { SelectSections.extraStages(it) } ?: s.stages
         _state.update {
             it.copy(
                 cells = norm, selected = selected, canUndo = undoStack.isNotEmpty(),
