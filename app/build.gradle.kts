@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.ikemenselect"
+    namespace = "com.mugena.select"
     compileSdk = 34
 
     // Chave fixa do projeto. Para o Android aceitar uma atualização "por cima", o APK novo precisa ter
@@ -20,12 +20,13 @@ android {
     }
 
     defaultConfig {
+        // Kept on purpose: a different id would install as a second app instead of updating the old one.
         applicationId = "com.ikemenselect"
         minSdk = 26
         targetSdk = 34
         // No GitHub o número da execução sempre cresce, então cada build novo vale como atualização.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 2
-        versionName = "0.2.1"
+        versionName = "0.3.0"
     }
 
     buildTypes {

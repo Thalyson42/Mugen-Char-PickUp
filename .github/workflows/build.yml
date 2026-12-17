@@ -23,27 +23,27 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Testes do core
+      - name: Core tests
         run: ./gradlew :core:test --no-daemon
 
-      - name: Compilar APK (release, assinado com a chave fixa do projeto)
+      - name: Build APK (release, signed with the fixed project key)
         run: ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Nomear o APK
-        run: cp app/build/outputs/apk/release/app-release.apk Mugen-Char-PickUp.apk
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/app-release.apk MugenA-Select-Screen.apk
 
-      - name: Guardar APK como artefato
+      - name: Keep the APK as an artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mugen-Char-PickUp-apk
-          path: Mugen-Char-PickUp.apk
+          name: MugenA-Select-Screen-apk
+          path: MugenA-Select-Screen.apk
 
-      - name: Publicar na Release (só em tags v*)
+      - name: Publish to the Release (only on v* tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: Mugen Char PickUp ${{ github.ref_name }}
+          name: MugenA Select Screen ${{ github.ref_name }}
           generate_release_notes: true
           body: |
-            Baixe o `Mugen-Char-PickUp.apk` e instale. Para atualizar, instale o APK novo por cima do antigo.
-          files: Mugen-Char-PickUp.apk
+            Download `MugenA-Select-Screen.apk` and install it. To update, install the new APK over the old one.
+          files: MugenA-Select-Screen.apk
