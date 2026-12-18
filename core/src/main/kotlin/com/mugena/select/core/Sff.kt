@@ -79,6 +79,21 @@ object SffReader {
         return first
     }
 
+    /**
+     * Picture for a stage. Stages have no 9000,0 portrait, so the largest of the stage's own background
+     * sprites ([bg], layerno 0) is used; then 9000,0, then sprite 0,0.
+     */
+    fun readStagePreview(src: RandomAccessSource, bg: List<Pair<Int, Int>>, png: PngDecoder? = null): Portrait? {
+        var best: Portrait? = null
+        for ((g, n) in bg.distinct().take(12)) {
+            val c = readSprite(src, g, n, png)?.trimmed() ?: continue
+            if (best == null || c.width.toLong() * c.height > best.width.toLong() * best.height) {
+                best = c.also { it.info = "sprite $g,$n" }
+            }
+        }
+        return best ?: readSprite(src, 9000, 0, png)?.trimmed() ?: readSprite(src, 0, 0, png)?.trimmed()
+    }
+
     fun readSprite(src: RandomAccessSource, group: Int, number: Int, png: PngDecoder? = null): Portrait? =
         try {
             val h = src.read(0, 80)

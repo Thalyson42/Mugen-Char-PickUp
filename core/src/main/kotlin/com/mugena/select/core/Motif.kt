@@ -59,7 +59,8 @@ object Locator {
     fun systemDefCandidates(fs: ReadOnlyFs): List<String> {
         val out = ArrayList<String>()
         fs.readText("data/mugen.cfg")?.let { motifFromIni(it) }?.let { out += it }
-        out += "data/system.def" // MugenA default motif
+        out += "data/MugenA/system.def" // MugenA default motif
+        out += "data/system.def" // classic layout
         for (dir in fs.listDirs("data").sortedBy { it.lowercase() }) out += "data/$dir/system.def" // other screenpacks
         return out.map { it.replace('\\', '/').trim().trimStart('/') }.filter { it.isNotEmpty() }.distinct()
     }

@@ -49,7 +49,7 @@ The key is in the repository on purpose so anyone can build an APK that updates 
 
 ### Which `select.def` is edited?
 
-The app follows MugenA's classic layout: it reads the motif from `motif =` in `data/mugen.cfg` (default `data/system.def`; any `data/<folder>/system.def` is tried as a fallback), uses the `select` set in `[Files]` of that system.def (usually `data/select.def`) and looks in the motif folder first and then in `data/`. The path in use is shown at the top of the screen.
+The app follows MugenA's classic layout: it reads the motif from `motif =` in `data/mugen.cfg` (default `data/MugenA/system.def`; any `data/MugenA/system.def`, `data/system.def` and any `data/<folder>/system.def` are tried as fallbacks), uses the `select` set in `[Files]` of that system.def (usually `data/select.def`) and looks in the motif folder first and then in `data/`. The path in use is shown at the top of the screen.
 
 ## Known limitations
 

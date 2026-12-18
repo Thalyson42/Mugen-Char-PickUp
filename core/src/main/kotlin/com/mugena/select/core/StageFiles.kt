@@ -1,7 +1,7 @@
 package com.mugena.select.core
 
 /** What the app needs from a stage .def. */
-class StageInfo(val name: String, val sprite: String?)
+class StageInfo(val name: String, val sprite: String?, val bgSprites: List<Pair<Int, Int>> = emptyList())
 
 object StageFiles {
     /** Parses a stage .def; null when the text is not a stage (no [BGdef] section). */
@@ -11,7 +11,15 @@ object StageFiles {
         val info = sections.firstOrNull { it.name.equals("Info", ignoreCase = true) }
         val name = (info?.get("displayname") ?: info?.get("name") ?: "").trim().trim('"')
         val spr = bg["spr"]?.trim()?.trim('"')?.replace('\\', '/')?.ifEmpty { null }
-        return StageInfo(name, spr)
+        // Sprites of the normal background layers behind the fighters (layerno 0), in file order.
+        val bgs = sections.filter { it.name.startsWith("BG ", ignoreCase = true) }.mapNotNull { sec ->
+            if (!(sec["type"] ?: "normal").trim().equals("normal", true)) return@mapNotNull null
+            if ((sec["layerno"] ?: "0").trim().toIntOrNull() != 0) return@mapNotNull null
+            val parts = (sec["spriteno"] ?: return@mapNotNull null).split(',').map { it.trim() }
+            val g = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+            g to (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
+        return StageInfo(name, spr, bgs)
     }
 
     /** Short label for a list: the stage name when known, else the file name without ".def". */

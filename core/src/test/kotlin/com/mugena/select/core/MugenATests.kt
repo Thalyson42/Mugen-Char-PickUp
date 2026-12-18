@@ -120,4 +120,22 @@ class MugenATests {
         assertFalse(CharFiles.isCharacterDef("[Files]\nsprite = a.sff\n"))
         assertFalse(CharFiles.isCharacterDef("[Info]\nname = x\n"))
     }
+
+    @Test
+    fun stageBackgroundSprites() {
+        val def = "[BGdef]\nspr = a.sff\n[BG sky]\ntype=normal\nspriteno=1,0\n[BG fg]\ntype = normal\nspriteno = 0,0\nlayerno = 1\n[BG anim]\ntype=anim\nactionno=5\n"
+        assertEquals(listOf(1 to 0), StageFiles.parse(def)!!.bgSprites)
+    }
+
+    @Test
+    fun defaultMotifIsMugenAFolder() {
+        val fs = object : ReadOnlyFs {
+            val f = mapOf("data/MugenA/system.def" to "[Files]\nselect = select.def", "data/select.def" to "[Characters]")
+            override fun exists(path: String) = path in f
+            override fun readText(path: String) = f[path]
+        }
+        val loc = Locator.locate(fs)!!
+        assertEquals("data/MugenA/system.def", loc.systemDefPath)
+        assertEquals("data/select.def", loc.selectPath)
+    }
 }

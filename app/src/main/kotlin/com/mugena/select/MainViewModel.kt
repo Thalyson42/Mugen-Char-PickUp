@@ -180,9 +180,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun loadSffFace(l: Loaded, sffPath: String, maxSide: Int): Face {
+    private fun loadSffFace(l: Loaded, sffPath: String, maxSide: Int, bg: List<Pair<Int, Int>>? = null): Face {
         val sffNode = l.tree.resolveNode(sffPath, cached = true)?.takeIf { !it.isDir } ?: return Face.Missing
-        val portrait = l.tree.openSource(sffNode.id)?.use { SffReader.readSelectPortrait(it, AndroidPng) }
+        val portrait = l.tree.openSource(sffNode.id)?.use { if (bg != null) SffReader.readStagePreview(it, bg, AndroidPng) else SffReader.readSelectPortrait(it, AndroidPng) }
             ?: return Face.Missing
         var bmp = Bitmap.createBitmap(portrait.argb, portrait.width, portrait.height, Bitmap.Config.ARGB_8888)
         val big = maxOf(bmp.width, bmp.height)
@@ -491,11 +491,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val node = (l.tree.resolveNode(path, cached = true) ?: l.tree.resolveNode("stages/$path", cached = true))
                 ?.takeIf { !it.isDir } ?: return Face.Missing
             val text = l.tree.readNode(node.id) ?: return Face.Missing
-            val spr = StageFiles.parse(text)?.sprite ?: return Face.Missing
+            val parsed = StageFiles.parse(text) ?: return Face.Missing
+            val spr = parsed.sprite ?: return Face.Missing
             val dir = path.substringBeforeLast('/', "")
             val candidates = listOf(if (dir.isEmpty()) spr else "$dir/$spr", "stages/$spr", spr)
             for (c in candidates) {
-                val f = loadSffFace(l, c, 256)
+                val f = loadSffFace(l, c, 256, parsed.bgSprites)
                 if (f is Face.Image) return f
             }
             Face.Missing
