@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -83,6 +84,9 @@ fun StageScreen(
                 }
             }
         }
+        selected?.let { sel ->
+            BigPreview(sel, epoch, peekFace, loadFace)
+        }
         Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -113,6 +117,34 @@ fun StageScreen(
             confirmButton = { TextButton(onClick = { confirm = false; onRemove(target) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Enlarged picture of the selected stage, shown above the buttons. */
+@Composable
+private fun BigPreview(
+    entry: String,
+    epoch: Int,
+    peekFace: (String) -> Face,
+    loadFace: suspend (String) -> Face,
+) {
+    var face by remember(entry, epoch) { mutableStateOf(peekFace(entry)) }
+    LaunchedEffect(entry, epoch) { if (face !is Face.Image) face = loadFace(entry) }
+    Box(
+        Modifier.fillMaxWidth().height(240.dp).background(Color(0xFF1A1A1A)),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (val f = face) {
+            is Face.Image -> Image(
+                bitmap = f.bitmap,
+                contentDescription = entry,
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.Low,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Face.Loading -> Text("…", color = Color.White.copy(alpha = 0.5f))
+            Face.Missing -> Text("No picture", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+        }
     }
 }
 

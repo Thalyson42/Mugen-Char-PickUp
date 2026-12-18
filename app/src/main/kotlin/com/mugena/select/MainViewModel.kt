@@ -496,7 +496,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val dir = path.substringBeforeLast('/', "")
             val candidates = listOf(if (dir.isEmpty()) spr else "$dir/$spr", "stages/$spr", spr)
             for (c in candidates) {
-                val f = loadSffFace(l, c, 256, text)
+                val f = loadSffFace(l, c, 640, text)
                 if (f is Face.Image) return f
             }
             Face.Missing
