@@ -23,7 +23,11 @@ class ByteArraySource(private val data: ByteArray) : RandomAccessSource {
 }
 
 /** Imagem decodificada: pixels em ARGB (não pré-multiplicado). */
-class Portrait(val width: Int, val height: Int, val argb: IntArray, var info: String = "")
+class Portrait(val width: Int, val height: Int, val argb: IntArray, var info: String = "") {
+    /** Sprite axis (hot spot) from the .sff header. */
+    var axisX: Int = 0
+    var axisY: Int = 0
+}
 
 /** Decodificador de PNG fornecido pela plataforma (usado pelos formatos 10, 11 e 12 do SFF v2). */
 fun interface PngDecoder {
@@ -80,18 +84,90 @@ object SffReader {
     }
 
     /**
-     * Picture for a stage. Stages have no 9000,0 portrait, so the largest of the stage's own background
-     * sprites ([bg], layerno 0) is used; then 9000,0, then sprite 0,0.
+     * Picture for a stage: its background layers composed statically (see [StagePreview]). When that is not
+     * possible, the largest layer-0 background sprite, then 9000,0, then sprite 0,0.
      */
-    fun readStagePreview(src: RandomAccessSource, bg: List<Pair<Int, Int>>, png: PngDecoder? = null): Portrait? {
+    fun readStagePreview(src: RandomAccessSource, defText: String, png: PngDecoder? = null): Portrait? {
+        val sprites = openSprites(src, png) ?: return null
+        StagePreview.compose(defText, sprites)?.let { return it }
         var best: Portrait? = null
-        for ((g, n) in bg.distinct().take(12)) {
-            val c = readSprite(src, g, n, png)?.trimmed() ?: continue
-            if (best == null || c.width.toLong() * c.height > best.width.toLong() * best.height) {
-                best = c.also { it.info = "sprite $g,$n" }
+        for ((g, n) in (StageFiles.parse(defText)?.bgSprites ?: emptyList()).distinct().take(12)) {
+            val c = sprites.get(g, n)?.trimmed() ?: continue
+            if (best == null || c.width.toLong() * c.height > best.width.toLong() * best.height) best = c
+        }
+        return best ?: sprites.get(9000, 0)?.trimmed() ?: sprites.get(0, 0)?.trimmed()
+    }
+
+    fun openSprites(src: RandomAccessSource, png: PngDecoder? = null): SffSprites? {
+        val h = src.read(0, 80)
+        if (h.size < 32 || String(h, 0, 11, Charsets.ISO_8859_1) != "ElecbyteSpr") return null
+        val v = h.u8(15)
+        return if (v == 1 || v == 2) SffSprites(src, h, v, png) else null
+    }
+
+    /** An open .sff: indexes the sprite table once, then decodes sprites (with their axis) on demand. */
+    class SffSprites internal constructor(
+        private val src: RandomAccessSource,
+        private val h: ByteArray,
+        private val version: Int,
+        private val png: PngDecoder?,
+    ) {
+        private val cache = HashMap<Long, Portrait?>()
+        private var v1List: List<V1Entry>? = null
+        private val index = HashMap<Long, Int>()
+        private var v2Table: ByteArray? = null
+        private var v2Header: V2Header? = null
+
+        private fun key(g: Int, n: Int) = (g.toLong() shl 20) or n.toLong()
+
+        private fun ensureIndex() {
+            if (version == 1) {
+                if (v1List != null) return
+                val count = h.u32(20).coerceIn(0L, 200_000L).toInt()
+                var ofs = h.u32(24)
+                val list = ArrayList<V1Entry>()
+                for (i in 0 until count) {
+                    if (ofs <= 0 || ofs + 32 > src.length) break
+                    val sh = src.read(ofs, 32)
+                    if (sh.size < 32) break
+                    val e = V1Entry(ofs, sh.u32(0), sh.u32(4), sh.u16(12), sh.u16(14), sh.u16(16), sh.u8(18) != 0, sh.s16(8), sh.s16(10))
+                    index.putIfAbsent(key(e.group, e.number), list.size)
+                    list.add(e)
+                    if (e.next <= ofs) break
+                    ofs = e.next
+                }
+                v1List = list
+            } else {
+                if (v2Table != null) return
+                val hdr = V2Header(h)
+                val table = src.read(hdr.spriteTable, hdr.count * 28)
+                for (i in 0 until table.size / 28) index.putIfAbsent(key(table.u16(i * 28), table.u16(i * 28 + 2)), i)
+                v2Header = hdr
+                v2Table = table
             }
         }
-        return best ?: readSprite(src, 9000, 0, png)?.trimmed() ?: readSprite(src, 0, 0, png)?.trimmed()
+
+        /** Decoded sprite [group],[number] (index 0 is transparent), or null when missing or unreadable. */
+        fun get(group: Int, number: Int): Portrait? = cache.getOrPut(key(group, number)) {
+            try {
+                ensureIndex()
+                val i = index[key(group, number)]
+                if (i == null) null
+                else if (version == 1) {
+                    val list = v1List!!
+                    decodeV1Linked(src, list, i)?.also { it.axisX = list[i].axisX; it.axisY = list[i].axisY }
+                } else {
+                    val hdr = v2Header!!
+                    val table = v2Table!!
+                    decodeV2(src, table, i, hdr, png) { v2Palette(src, hdr.paletteTable, hdr.paletteCount, hdr.lofs, it) }
+                        ?.also { it.axisX = table.s16(i * 28 + 8); it.axisY = table.s16(i * 28 + 10) }
+                }
+            } catch (e: Exception) {
+                null
+            } catch (e: OutOfMemoryError) {
+                null
+            }
+        }
     }
 
     fun readSprite(src: RandomAccessSource, group: Int, number: Int, png: PngDecoder? = null): Portrait? =
