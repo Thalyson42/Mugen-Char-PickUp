@@ -1,68 +1,89 @@
-# Mugen Char PickUp
+# MugenA Select Screen
 
-App Android para gerenciar a seleção de personagens do **Ikemen GO** (e M.U.G.E.N) sem editar o `select.def` na mão.
+An Android app to manage the character and stage selection of a game folder without editing `select.def` by hand.
 
-- **Update char list**: compara a pasta `chars/` com o `select.def` e adiciona só os personagens que ainda não estão na lista (nas primeiras posições vazias do grid; se não houver, no fim).
-- **Grid interativo** igual ao da tela de seleção do jogo: toque numa célula para selecionar, **segure e arraste** para mover (soltar em célula vazia move; em célula ocupada, troca).
-- **Remover** o personagem selecionado: ele sai do `select.def` e a posição fica vazia (os outros não se mexem).
-- **Adicionar manualmente** numa célula vazia: o app abre o seletor de arquivos já dentro de `chars/` e você escolhe o `.def`.
-- **Desfazer** (até 50 passos) e **backup automático**: antes da primeira alteração de cada sessão o original é copiado para `select.def.bak`.
-- Só mexe na seção `[Characters]`. O resto do arquivo (comentários, `[ExtraStages]`, `[Options]`...) é preservado, inclusive quebras de linha e acentos.
+It was made to work with **[MugenA](https://github.com/Thalyson42/MugenA)**, the Android port of M.U.G.E.N. It may also work with M.U.G.E.N and Ikemen GO folders, since they use a similar `select.def`, but **it was not tested with either of them**.
 
-## Como obter o APK (sem instalar nada)
+## Quick start
 
-1. Crie um repositório no GitHub e envie este projeto.
-2. Abra a aba **Actions**: o workflow *Build APK* roda sozinho a cada push (ou clique em *Run workflow*).
-3. Quando terminar, baixe o artefato **Mugen-Char-PickUp-apk** (é um .zip com o `.apk` dentro).
-4. No celular, instale o APK (permita "instalar apps desconhecidos" para o app que você usou para abrir o arquivo).
+1. Install the APK (see [Getting the APK](#getting-the-apk)).
+2. Open the app and pick the **game folder**: the one that contains `data/`, `chars/`, `stages/` and `sound/`.
+3. On the home screen choose **Character Selection**, **Stage Selection** or **Arcade Matches Config**.
+4. Every change is saved to `select.def` right away. Before the first change of each session, the original is copied to `select.def.bak`.
 
-Para publicar numa *Release*, crie uma tag `v0.2.0` (`git tag v0.2.0 && git push --tags`): o APK é anexado automaticamente.
+## Features
 
-## Atualizar o app por cima de uma versão antiga
+### Home screen
+Three entries: Character Selection, Stage Selection and Arcade Matches Config. The menu lets you change the game folder, reload `select.def`, or pick the `select.def` / `system.def` by hand (see [Which select.def is edited?](#which-selectdef-is-edited)).
 
-Basta instalar o APK novo (da aba **Releases** ou do artefato do **Actions**): o Android mantém o app e as configurações. Isso funciona porque todo APK do projeto usa a mesma assinatura (`app/pickup.keystore`), o mesmo `applicationId` e um `versionCode` que sempre cresce (vem do número da execução no GitHub).
+### Character Selection
+An interactive grid like the game's select screen. The grid size comes from `rows` and `columns` in the motif's `system.def` (read-only).
 
-- **Uma vez só:** APKs anteriores à versão 0.2.0 foram assinados com chaves diferentes (a de debug muda a cada build). Desinstale a versão antiga uma vez antes de instalar a 0.2.0. Você não perde nada importante: o `select.def` e os personagens ficam na pasta do jogo, só o app pede a pasta de novo.
-- A chave está no repositório de propósito, para qualquer pessoa conseguir compilar um APK que atualize o app. A consequência é que ela **não protege** contra um APK falso com a mesma assinatura. Para uso pessoal tudo bem; se um dia publicar o app para outras pessoas, gere uma chave privada e guarde-a nos *Secrets* do GitHub.
+- **Select** a cell by tapping it. **Long-press and drag** to move a character: drop on an empty cell to move, on an occupied one to swap.
+- **Update char list**: compares the `chars/` folder with `select.def`. New characters go to the first empty cells (or the end); characters whose folder is gone are removed. The same cleanup runs when the folder is opened.
+- **Stage**: assign a stage to the selected character. The options are the stages in `[ExtraStages]`, `random`, or none.
+- **Music**: assign a music file from the `sound` folder.
+- **Order**: assign an order number from 1 to 30.
+- **Empty cell**: **Add…** (pick a character `.def` inside `chars/`) or **Add randomselect**.
+- **Remove**: takes the character out of `select.def`; its cell stays empty.
+- **Undo**: up to 50 steps.
 
-## Como usar
+### Stage Selection
+Lists the stages in the `[ExtraStages]` section of `select.def`. Each one shows a picture built from the stage's own `.sff`.
 
-1. Abra o app e escolha a **pasta do Ikemen GO**, a mesma que contém `data/` e `chars/` (a que você escolheu quando o Ikemen GO pediu uma pasta).
-2. O app descobre sozinho qual `select.def` o jogo usa e o tamanho do grid (`rows` e `columns` do `system.def`). Se o grid ficar diferente do jogo, ajuste em **Menu → Tamanho do grid**.
-3. Use **Update char list** ou mexa no grid manualmente. Cada alteração é salva na hora no `select.def`.
-4. Se o app não achar (ou achar o arquivo errado), use **Menu → Escolher select.def…** e **Escolher system.def…**. A escolha fica salva e é usada sempre que o app abrir, até você trocar a pasta do jogo ou usar **Voltar à detecção automática**. O topo da tela mostra qual `select.def` e qual `system.def` estão em uso (e se foram escolhidos à mão).
+- **Update list**: scans the `stages/` folder and adds every stage `.def` that is not in `[ExtraStages]` yet.
+- **Add stage…**: adds one stage `.def` by hand.
+- **Remove**: removes the stage from `[ExtraStages]`.
 
-### Tamanho do grid
+The stage picture is a static composition of the stage's background layers (normal, parallax and animated layers, tiling and transparency, first animation frame, camera at its start position). It is an approximation: camera movement and `BGCtrl` effects are ignored.
 
-**Menu → Tamanho do grid** grava `rows` e `columns` na seção `[Select Info]` do `system.def` do motif (por exemplo `data/ikemen1/system.def`), então o jogo passa a usar o mesmo tamanho. Só essas duas linhas são alteradas, e uma cópia fica em `system.def.bak` (feita antes da primeira alteração). Se o screenpack não tiver espaço para o novo tamanho, pode ser preciso ajustar `cell.size`/`pos` nele.
+### Arcade Matches Config
+Edits `arcade.maxmatches` and `team.maxmatches` of the `[Options]` section (up to 30 entries each).
 
-### Qual `select.def` é editado?
+## What the app changes
 
-A wiki do Ikemen GO avisa que **no Android não se deve editar `data/select.def` diretamente**: vale a cópia dentro da pasta do motif (por exemplo `data/ikemen1/select.def`). O app segue essa regra: descobre o `system.def` do motif (pelo `save/config.json` ou `save/config.ini`; se não achar, tenta `data/ikemen1/system.def`, `data/system.def` e qualquer `data/<pasta>/system.def`), usa o `select` definido em `[Files]` e procura primeiro na pasta do motif e depois em `data/`. O caminho do `select.def` em uso aparece no topo da tela.
+Only `select.def`: the `[Characters]` lines, `[ExtraStages]` and the two `[Options]` keys above. Comments, other sections, line endings and accents are kept. `system.def` is never written, only read.
 
-## Limitações conhecidas
+When a character gets a stage, music or order, only known parameters (`music`, `order`, ...) are written. If a line has parameters but no stage, `random` is written in the stage position, because MugenA always reads the second field as the stage.
 
-- **Pasta dentro de `Android/data/...` não funciona** em Android 11+ (o sistema bloqueia o acesso de outros apps). A pasta do jogo precisa estar em um lugar acessível (armazenamento interno, Documentos...).
-- **Retratos**: cada célula mostra o *portrait* (sprite 9000,0 do `.sff`, o mesmo da tela de seleção do jogo). Lê SFF v1 e v2 (RLE8, RLE5, LZ5 e PNG). As bordas transparentes são recortadas (alguns personagens usam um quadro grande com o rosto pequeno num canto) e, se o 9000,0 não tiver forma de retrato, o app tenta o 9000,100 e o 9000,1. Se não houver retrato utilizável, ou o `.sff` não puder ser lido, a célula mostra o nome. Os retratos são carregados só quando a célula aparece na tela.
-- Posição vazia é gravada como a linha `empty`. Se o seu screenpack/versão do Ikemen GO tratar isso de outro jeito, o marcador fica numa constante só (`SelectDef.EMPTY_TOKEN`).
-- Personagens com `exclude=1` não aparecem no grid e, ao salvar, são escritos depois das células do grid.
-- Blocos `slot = { ... }` aparecem como uma célula só (nome do primeiro + `×N`) e se movem/removem em conjunto.
-- Para arrastar: **segure** a célula até sentir a vibração e então arraste. Perto da borda de cima/baixo o grid rola sozinho.
-- Os retratos foram verificados só com arquivos `.sff` montados nos testes, não com personagens reais de vários autores. Se algum aparecer como nome ou com cores erradas, me diga qual personagem.
-- Comentários logo acima de uma entrada viajam com ela quando ela é movida.
+### Which .def is used for a character
+For an entry like `kfm`, the app looks inside the character's folder for the `.def` with the same name as the folder. If there is none, it uses the first `.def` in the folder that is a real character (its `[Files]` section names a sprite file and a cns/st/cmd/anim file). Entries that write the `.def` explicitly (`ryu/ryu_alt.def`) are respected.
 
-## Estrutura
+### Which select.def is edited?
+The app follows MugenA's layout: the motif comes from `motif =` in `data/mugen.cfg` (default `data/MugenA/system.def`; `data/system.def` and any `data/<folder>/system.def` are tried as fallbacks). The `select` file named in `[Files]` of that `system.def` is used (usually `data/select.def`), looking in the motif folder first and then in `data/`. The path in use is shown at the top of the screen.
+
+If the app finds nothing or the wrong file, use **Menu → Choose select.def…** / **Choose system.def…**. The choice is kept until you change the game folder or use **Back to automatic detection**.
+
+## Getting the APK
+
+1. Open the repository's **Actions** tab: the *Build APK* workflow runs on every push (or click *Run workflow*).
+2. When it ends, download the **MugenA-Select-Screen-apk** artifact (a .zip with the `.apk` inside).
+3. On the phone, install the APK (allow "install unknown apps" for the app you used to open the file).
+
+Pushing a tag such as `v0.3.0` also attaches the APK to a Release.
+
+The app id is `com.mugena.select`, so it installs as a new app next to older builds that used another id. Every APK uses the same signature (`app/pickup.keystore`) and an ever-growing `versionCode`, so new builds update the previous one. The key is in the repository on purpose; it does **not** protect against a fake APK with the same signature. For personal use that is fine; if you publish the app, generate a private key and keep it in GitHub *Secrets*.
+
+## Known limitations
+
+- A folder inside `Android/data/...` does not work on Android 11+ (the system blocks access by other apps). Use a folder in internal storage, Documents, etc.
+- **Portraits** come from sprite 9000,0 of each character's `.sff` (SFF v1 and v2: RLE8, RLE5, LZ5, PNG). Without a usable portrait the cell shows the name.
+- An empty position is written as the line `empty` (a single constant, `SelectDef.EMPTY_TOKEN`).
+- Characters with `exclude=1` do not appear in the grid and are written after the grid cells when saving.
+- `slot = { ... }` blocks appear as one cell (first name + `×N`) and move/remove together; their parameters are not editable. A slot is only dropped by the cleanup when none of its characters is left. Zipped characters (`pack.zip:char.def`) are never dropped.
+- The cleanup does nothing if `chars/` cannot be listed, so an unreadable folder never wipes the list. Use **Undo** if something was removed by mistake.
+- Comments right above an entry travel with it when it is moved.
+
+## Structure
 
 ```
-core/   Kotlin puro (sem Android): parser/escritor do select.def, regras do grid, localizador do select.def. Tem testes.
-app/    App Android (Jetpack Compose): acesso às pastas (SAF), ViewModel e telas.
+core/   Pure Kotlin (no Android): select.def parser/writer, character line and section editing, grid rules, file locator, .sff reader, stage preview. Has tests.
+app/    Android app (Jetpack Compose): folder access (SAF), ViewModel and screens.
 ```
 
-Compilar localmente: abra a pasta no Android Studio, ou `./gradlew :core:test :app:assembleDebug` (JDK 17 + Android SDK 34).
+Build locally: open the folder in Android Studio, or `./gradlew :core:test :app:assembleDebug` (JDK 17 + Android SDK 34).
 
-## Próximos passos sugeridos
+## Credits
 
-1. Seleção de vários personagens de uma vez.
-2. Cache dos retratos em disco (hoje são relidos a cada vez que o app abre).
-3. Escolher entre vários `select.def` encontrados.
-4. Editar parâmetros do personagem (stage, `order`, `music`...).
+- Engine: [MugenA](https://github.com/Thalyson42/MugenA).
+- The `.sff` decoders in `core/.../Sff.kt` follow the open-source (MIT) Ikemen GO image reader.

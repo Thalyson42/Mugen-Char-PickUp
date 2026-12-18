@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "IkemenSelectManager"
+rootProject.name = "MugenASelectScreen"
 include(":app", ":core")
