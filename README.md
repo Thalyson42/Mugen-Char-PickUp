@@ -56,11 +56,9 @@ If the app finds nothing or the wrong file, use **Menu → Choose select.def…*
 
 ## Getting the APK
 
-1. Open the repository's **Actions** tab: the *Build APK* workflow runs on every push (or click *Run workflow*).
-2. When it ends, download the **MugenA-Select-Screen-apk** artifact (a .zip with the `.apk` inside).
-3. On the phone, install the APK (allow "install unknown apps" for the app you used to open the file).
-
-Pushing a tag such as `v0.3.0` also attaches the APK to a Release.
+1. Open the **[Releases](https://github.com/Thalyson42/Mugen-Char-PickUp/releases)** page of this repository and pick the latest version.
+2. Download `MugenA-Select-Screen.apk` from its **Assets**.
+3. On the phone, open the file and install it (allow "install unknown apps" for the app you used to open it).
 
 The app id is `com.mugena.select`, so it installs as a new app next to older builds that used another id. Every APK uses the same signature (`app/pickup.keystore`) and an ever-growing `versionCode`, so new builds update the previous one. The key is in the repository on purpose; it does **not** protect against a fake APK with the same signature. For personal use that is fine; if you publish the app, generate a private key and keep it in GitHub *Secrets*.
 
