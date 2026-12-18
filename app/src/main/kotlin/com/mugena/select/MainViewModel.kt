@@ -180,9 +180,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun loadSffFace(l: Loaded, sffPath: String, maxSide: Int, stageDef: String? = null): Face {
+    private fun loadSffFace(l: Loaded, sffPath: String, maxSide: Int, stageDef: String? = null, wide: Boolean = false): Face {
         val sffNode = l.tree.resolveNode(sffPath, cached = true)?.takeIf { !it.isDir } ?: return Face.Missing
-        val portrait = l.tree.openSource(sffNode.id)?.use { if (stageDef != null) SffReader.readStagePreview(it, stageDef, AndroidPng) else SffReader.readSelectPortrait(it, AndroidPng) }
+        val portrait = l.tree.openSource(sffNode.id)?.use { if (stageDef != null) SffReader.readStagePreview(it, stageDef, AndroidPng, wide) else SffReader.readSelectPortrait(it, AndroidPng) }
             ?: return Face.Missing
         var bmp = Bitmap.createBitmap(portrait.argb, portrait.width, portrait.height, Bitmap.Config.ARGB_8888)
         val big = maxOf(bmp.width, bmp.height)
@@ -474,18 +474,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stagesFolderUri(): Uri? = lastTree?.let { t -> t.resolveNode("stages")?.let { t.docUri(it.id) } }
 
-    suspend fun stageFace(entry: String): Face {
-        val key = SelectSections.normStage(entry)
+    /** [wide] = everything the camera can reach (used by the single-column list); otherwise one screen. */
+    suspend fun stageFace(entry: String, wide: Boolean = false): Face {
+        val key = SelectSections.normStage(entry) + if (wide) "|wide" else ""
         stageFaces[key]?.let { return it }
         val l = loaded ?: return Face.Missing
-        val result = faceGate.withPermit { withContext(Dispatchers.IO) { loadStageFace(l, entry) } }
+        val result = faceGate.withPermit { withContext(Dispatchers.IO) { loadStageFace(l, entry, wide) } }
         if (loaded === l) stageFaces[key] = result
         return result
     }
 
-    fun peekStageFace(entry: String): Face = stageFaces[SelectSections.normStage(entry)] ?: Face.Loading
+    fun peekStageFace(entry: String, wide: Boolean = false): Face =
+        stageFaces[SelectSections.normStage(entry) + if (wide) "|wide" else ""] ?: Face.Loading
 
-    private fun loadStageFace(l: Loaded, entry: String): Face {
+    private fun loadStageFace(l: Loaded, entry: String, wide: Boolean): Face {
         return try {
             val path = entry.replace('\\', '/').trim('/')
             val node = (l.tree.resolveNode(path, cached = true) ?: l.tree.resolveNode("stages/$path", cached = true))
@@ -496,7 +498,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val dir = path.substringBeforeLast('/', "")
             val candidates = listOf(if (dir.isEmpty()) spr else "$dir/$spr", "stages/$spr", spr)
             for (c in candidates) {
-                val f = loadSffFace(l, c, 640, text)
+                val f = loadSffFace(l, c, if (wide) 1100 else 640, text, wide)
                 if (f is Face.Image) return f
             }
             Face.Missing

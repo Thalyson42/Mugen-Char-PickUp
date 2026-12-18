@@ -87,9 +87,9 @@ object SffReader {
      * Picture for a stage: its background layers composed statically (see [StagePreview]). When that is not
      * possible, the largest layer-0 background sprite, then 9000,0, then sprite 0,0.
      */
-    fun readStagePreview(src: RandomAccessSource, defText: String, png: PngDecoder? = null): Portrait? {
+    fun readStagePreview(src: RandomAccessSource, defText: String, png: PngDecoder? = null, wide: Boolean = false): Portrait? {
         val sprites = openSprites(src, png) ?: return null
-        StagePreview.compose(defText, sprites)?.let { return it }
+        StagePreview.compose(defText, sprites, wide = wide)?.let { return it }
         var best: Portrait? = null
         for ((g, n) in (StageFiles.parse(defText)?.bgSprites ?: emptyList()).distinct().take(12)) {
             val c = sprites.get(g, n)?.trimmed() ?: continue

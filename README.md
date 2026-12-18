@@ -34,6 +34,7 @@ Lists the stages in the `[ExtraStages]` section of `select.def`. Each one shows 
 - **Update list**: scans the `stages/` folder and adds every stage `.def` that is not in `[ExtraStages]` yet.
 - **Add stage…**: adds one stage `.def` by hand.
 - **Remove**: removes the stage from `[ExtraStages]`.
+- **Layout** button: switch between a 2-column grid (tap a stage to see it enlarged) and a **single column** where every stage is a wide picture that shows more of the scenery (everything the camera can reach: sides, top and bottom).
 
 The stage picture is a static composition of the stage's background layers (normal, parallax and animated layers, tiling and transparency, first animation frame, camera at its start position). It is an approximation: camera movement and `BGCtrl` effects are ignored.
 

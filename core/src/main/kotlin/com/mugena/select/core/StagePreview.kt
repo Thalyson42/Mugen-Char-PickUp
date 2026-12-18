@@ -82,8 +82,12 @@ object StagePreview {
 
     private class Canvas(val w: Int, val h: Int) {
         val px = IntArray(w * h) { -0x1000000 }
+        var cx0 = 0
+        var cy0 = 0
+        var cx1 = w
+        var cy1 = h
         fun put(x: Int, y: Int, c: Int, m: Mode) {
-            if (x < 0 || y < 0 || x >= w || y >= h) return
+            if (x < cx0 || y < cy0 || x >= cx1 || y >= cy1) return
             val i = y * w + x
             px[i] = if (m.blend == Blend.NONE) c else blend(px[i], c, m)
         }
@@ -162,27 +166,86 @@ object StagePreview {
         }
     }
 
-    /** Null when the text is not a stage or nothing could be drawn. */
-    fun compose(defText: String, sprites: SffReader.SffSprites, includeAnims: Boolean = true): Portrait? {
+    /**
+     * Null when the text is not a stage or nothing could be drawn.
+     * With [wide] the picture covers everything the camera can reach (camera bounds) instead of one screen.
+     */
+    fun compose(defText: String, sprites: SffReader.SffSprites, includeAnims: Boolean = true, wide: Boolean = false): Portrait? {
         val sections = Ini.parse(defText)
         if (sections.none { it.name.equals("BGdef", true) }) return null
         val coord = pair(sections.firstOrNull { it.name.equals("StageInfo", true) }?.get("localcoord"))
         val w = (coord.getOrNull(0)?.toInt() ?: 320).coerceIn(160, 1920)
         val h = (coord.getOrNull(1)?.toInt() ?: 240).coerceIn(120, 1440)
-        val cv = Canvas(w, h)
+        val cam = sections.firstOrNull { it.name.equals("Camera", true) }
+        fun camInt(k: String) = cam?.get(k)?.trim()?.toFloatOrNull()?.toInt() ?: 0
+        var left = 0
+        var right = 0
+        var top = 0
+        var bottom = 0
+        if (wide) {
+            left = camInt("boundleft").coerceAtMost(0)
+            right = camInt("boundright").coerceAtLeast(0)
+            top = camInt("boundhigh").coerceAtMost(0)
+            bottom = camInt("boundlow").coerceAtLeast(0)
+            if (right - left > MAX_SPAN) { left = left.coerceAtLeast(-MAX_SPAN / 2); right = right.coerceAtMost(MAX_SPAN / 2) }
+            if (bottom - top > MAX_SPAN) top = (bottom - MAX_SPAN)
+        }
+        val cv = Canvas(w + right - left, h + bottom - top)
         val actions = firstFrames(defText)
         val bgs = sections.filter { it.name.length > 2 && it.name.startsWith("BG", true) && it.name[2].isWhitespace() }.take(120)
+        // Pass 1 (only gaps matter): what the camera really sees, screen by screen, along its whole path.
+        // Distant layers move slower than the camera, so these screens do not join perfectly.
+        var drawn = 0
+        if (wide) {
+            val xs = starts(right - left, w)
+            val ys = starts(bottom - top, h)
+            var y0 = 0
+            for (oy in ys) {
+                var x0 = 0
+                for (ox in xs) {
+                    cv.cx0 = x0; cv.cx1 = if (ox == xs.last()) cv.w else ox + w
+                    cv.cy0 = y0; cv.cy1 = if (oy == ys.last()) cv.h else oy + h
+                    renderLayers(cv, bgs, actions, sprites, includeAnims, w, left + ox, top + oy, w / 2 - left, -top)
+                    x0 = cv.cx1
+                }
+                y0 = cv.cy1
+            }
+            cv.cx0 = 0; cv.cy0 = 0; cv.cx1 = cv.w; cv.cy1 = cv.h
+        }
+        // Pass 2: one seamless pass with the camera in the middle of its range, on top.
+        drawn += renderLayers(cv, bgs, actions, sprites, includeAnims, w, (left + right) / 2, (top + bottom) / 2, w / 2 - left, -top)
+        if (drawn == 0) return null
+        return Portrait(cv.w, cv.h, cv.px, "stage preview")
+    }
+
+    private const val MAX_SPAN = 1280
+
+    /** Camera offsets (from the left-most/top-most position) whose views, side by side, cover [span] + [size] pixels. */
+    private fun starts(span: Int, size: Int): List<Int> {
+        val out = ArrayList<Int>()
+        var o = 0
+        while (o < span) { out += o; o += size }
+        out += span
+        return out
+    }
+
+    /** Draws every layer for a camera at ([camX],[camY]); (offX,offY) is where the world origin sits on the canvas. */
+    private fun renderLayers(
+        cv: Canvas, bgs: List<IniSection>, actions: Map<Int, Frame>, sprites: SffReader.SffSprites,
+        includeAnims: Boolean, w: Int, camX: Int, camY: Int, offX: Int, offY: Int,
+    ): Int {
         var drawn = 0
         for (layer in 0..1) {
             for (bg in bgs) {
                 if ((bg.int("layerno") ?: 0) != layer) continue
                 val type = (bg["type"] ?: "normal").trim().lowercase()
                 val start = pair(bg["start"])
+                val delta = pair(bg["delta"])
                 val sc = pair(bg["scalestart"])
                 val sx = sc.getOrNull(0)?.takeIf { it > 0 } ?: 1f
                 val sy = sc.getOrNull(1)?.takeIf { it > 0 } ?: 1f
-                val ox = w / 2f + (start.getOrNull(0) ?: 0f)
-                val oy = start.getOrNull(1) ?: 0f
+                val ox = (start.getOrNull(0) ?: 0f) + camX * (1f - (delta.getOrNull(0) ?: 1f)) + offX
+                val oy = (start.getOrNull(1) ?: 0f) + camY * (1f - (delta.getOrNull(1) ?: 1f)) + offY
                 val alpha = pair(bg["alpha"])
                 when (type) {
                     "normal", "parallax" -> {
@@ -221,7 +284,6 @@ object StagePreview {
                 }
             }
         }
-        if (drawn == 0) return null
-        return Portrait(w, h, cv.px, "stage preview")
+        return drawn
     }
 }
